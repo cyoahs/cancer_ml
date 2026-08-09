@@ -1,0 +1,26 @@
+{
+  "tiles": 51918,
+  "slides": 428,
+  "patients": 423,
+  "splits": {
+    "test": {
+      "tiles": 32361,
+      "slides": 144,
+      "patients": 142,
+      "patients_msih": 21,
+      "patients_non_msih": 121
+    },
+    "train": {
+      "tiles": 19557,
+      "slides": 284,
+      "patients": 281,
+      "patients_msih": 42,
+      "patients_non_msih": 239
+    }
+  },
+  "tiles_per_patient": {
+    "min": 1,
+    "median": 49,
+    "max": 500
+  }
+}

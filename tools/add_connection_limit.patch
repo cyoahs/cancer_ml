@@ -1,0 +1,27 @@
+diff --git a/tools/range_download.py b/tools/range_download.py
+--- a/tools/range_download.py
++++ b/tools/range_download.py
+@@ -159,6 +159,7 @@
+     parser.add_argument("output", type=Path)
+     parser.add_argument("--size", type=int, required=True)
+     parser.add_argument("--md5")
+     parser.add_argument("--workers", type=int, default=24)
++    parser.add_argument("--connections", type=int)
+     parser.add_argument("--timeout", type=float, default=120.0)
+     parser.add_argument("--max-attempts", type=int, default=20)
+@@ -169,13 +170,15 @@
+     args = parser.parse_args()
+ 
+     args.output.parent.mkdir(parents=True, exist_ok=True)
+     parts = build_parts(args.output, args.size, max(1, args.workers))
++    connections = args.connections or len(parts)
++    connections = max(1, min(connections, len(parts)))
+     log(
+         f"downloading {args.size:,} bytes to {args.output} "
+-        f"with {len(parts)} workers"
++        f"with {len(parts)} parts and {connections} connections"
+     )
+ 
+-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(parts)) as pool:
++    with concurrent.futures.ThreadPoolExecutor(max_workers=connections) as pool:
+         futures = [

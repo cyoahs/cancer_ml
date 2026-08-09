@@ -1,0 +1,76 @@
+diff --git a/crc_msi/metrics.py b/crc_msi/metrics.py
+--- a/crc_msi/metrics.py
++++ b/crc_msi/metrics.py
+@@ -205,9 +205,19 @@ def bootstrap_intervals(
+         distribution = np.asarray(values[name], dtype=np.float64)
+         intervals[name] = {
+             "value": float(point[name]),
+-            "lower": float(np.quantile(distribution, alpha / 2)),
+-            "upper": float(np.quantile(distribution, 1 - alpha / 2)),
++            "lower": (
++                float(np.quantile(distribution, alpha / 2))
++                if len(distribution)
++                else float("nan")
++            ),
++            "upper": (
++                float(np.quantile(distribution, 1 - alpha / 2))
++                if len(distribution)
++                else float("nan")
++            ),
+         }
+     return intervals
+diff --git a/crc_msi/models.py b/crc_msi/models.py
+--- a/crc_msi/models.py
++++ b/crc_msi/models.py
+@@ -144,7 +144,14 @@ def _labels_and_probabilities(
+ 
+ 
+ def patient_mean_features(bags: list[PatientBag]) -> torch.Tensor:
+-    return torch.stack([bag.features.mean(dim=0) for bag in bags], dim=0)
++    patient_vectors: list[torch.Tensor] = []
++    for bag in bags:
++        slide_vectors: list[torch.Tensor] = []
++        for slide_id in np.unique(bag.slide_ids):
++            mask = torch.from_numpy(bag.slide_ids == slide_id)
++            slide_vectors.append(bag.features[mask].mean(dim=0))
++        patient_vectors.append(torch.stack(slide_vectors, dim=0).mean(dim=0))
++    return torch.stack(patient_vectors, dim=0)
+ 
+ 
+ def train_mean_pool_fold(
+diff --git a/crc_msi/features.py b/crc_msi/features.py
+--- a/crc_msi/features.py
++++ b/crc_msi/features.py
+@@ -159,7 +159,7 @@ def extract_patient_features(
+             for images, _ in loader:
+                 images = images.to(device, non_blocking=True)
+                 with torch.autocast(
+-                    device_type="cuda",
++                    device_type="cuda" if use_amp else "cpu",
+                     dtype=torch.float16,
+                     enabled=use_amp,
+                 ):
+diff --git a/crc_msi/__main__.py b/crc_msi/__main__.py
+--- a/crc_msi/__main__.py
++++ b/crc_msi/__main__.py
+@@ -2,7 +2,6 @@ from __future__ import annotations
+ 
+ import argparse
+ import json
+-import shutil
+ from pathlib import Path
+ 
+ import numpy as np
+@@ -145,8 +144,11 @@ def _write_synthetic_bag(
+ 
+ def command_smoke(args: argparse.Namespace) -> None:
+     root = args.output.resolve()
+-    if root.exists():
+-        shutil.rmtree(root)
++    if root.exists() and any(root.iterdir()):
++        raise RuntimeError(
++            f"Smoke output directory is not empty: {root}. "
++            "Choose a new --output path."
++        )
+     features = root / "features"
+     rng = np.random.default_rng(2025)

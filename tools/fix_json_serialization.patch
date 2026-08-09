@@ -1,0 +1,36 @@
+diff --git a/crc_msi/experiment.py b/crc_msi/experiment.py
+--- a/crc_msi/experiment.py
++++ b/crc_msi/experiment.py
+@@ -40,4 +40,14 @@
+ )
+ 
+ 
++def _json_safe(value):
++    if isinstance(value, dict):
++        return {key: _json_safe(item) for key, item in value.items()}
++    if isinstance(value, (list, tuple)):
++        return [_json_safe(item) for item in value]
++    if isinstance(value, (float, np.floating)) and not math.isfinite(float(value)):
++        return None
++    return value
++
++
+ def sigmoid(values: np.ndarray) -> np.ndarray:
+@@ -413,7 +423,7 @@
+         "folds": fold_summaries,
+     }
+     (model_dir / "results.json").write_text(
+-        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False),
++        json.dumps(_json_safe(result), ensure_ascii=False, indent=2),
+         encoding="utf-8",
+     )
+     return result
+@@ -590,7 +600,7 @@
+     )
+     metadata["results"] = results
+     (output_dir / "experiment_results.json").write_text(
+-        json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False),
++        json.dumps(_json_safe(metadata), ensure_ascii=False, indent=2),
+         encoding="utf-8",
+     )
+     write_markdown_report(

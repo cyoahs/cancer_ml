@@ -1,0 +1,9 @@
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/raw/
+data/tiles/
+data/features/
+artifacts/
+qa_*/

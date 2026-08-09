@@ -1,0 +1,32 @@
+diff --git a/crc_msi/models.py b/crc_msi/models.py
+--- a/crc_msi/models.py
++++ b/crc_msi/models.py
+@@ -144,8 +144,15 @@
+ 
+ 
+ def patient_mean_features(bags: list[PatientBag]) -> torch.Tensor:
+-    return torch.stack([bag.features.mean(dim=0) for bag in bags], dim=0)
++    patient_vectors: list[torch.Tensor] = []
++    for bag in bags:
++        slide_vectors: list[torch.Tensor] = []
++        for slide_id in np.unique(bag.slide_ids):
++            mask = torch.from_numpy(bag.slide_ids == slide_id)
++            slide_vectors.append(bag.features[mask].mean(dim=0))
++        patient_vectors.append(torch.stack(slide_vectors, dim=0).mean(dim=0))
++    return torch.stack(patient_vectors, dim=0)
+ 
+ 
+ def train_mean_pool_fold(
+     training_bags: list[PatientBag],
+diff --git a/crc_msi/features.py b/crc_msi/features.py
+--- a/crc_msi/features.py
++++ b/crc_msi/features.py
+@@ -172,7 +172,7 @@
+             for images, _ in loader:
+                 images = images.to(device, non_blocking=True)
+                 with torch.autocast(
+-                    device_type="cuda",
++                    device_type="cuda" if use_amp else "cpu",
+                     dtype=torch.float16,
+                     enabled=use_amp,
+                 ):

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>TCGA-CRC-DX 患者级 MSI-H 预测实验报告</title>
+  <meta name="description" content="可离线查阅、筛选和预览患者结果的 TCGA-CRC-DX MSI-H 预测实验报告">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#patient-section">跳到患者结果</a>
+
+  <header class="hero">
+    <div class="hero__orb hero__orb--one" aria-hidden="true"></div>
+    <div class="hero__orb hero__orb--two" aria-hidden="true"></div>
+    <div class="shell hero__content">
+      <div class="eyebrow">TCGA-CRC-DX · PATIENT-LEVEL MSI-H</div>
+      <h1>结直肠癌病理图像<br><span>机器学习实验报告</span></h1>
+      <p class="hero__lede">
+        从宏观判别与校准指标，到 423 名患者的双模型预测、样本图块和注意力预览。
+        报告完全离线运行，可随文件夹整体复制。
+      </p>
+      <div class="hero__badges" aria-label="报告特征">
+        <span>离线便携</span>
+        <span>患者级无泄漏</span>
+        <span>锁定 TEST</span>
+        <span>两模型对照</span>
+      </div>
+      <div class="hero__meta" id="heroMeta">正在载入实验数据…</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section shell" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">01 · OVERVIEW</p>
+          <h2 id="overview-title">宏观统计与主要结论</h2>
+        </div>
+        <p>先看总体数据规模、锁定测试集构成和核心性能，再下钻到单个患者。</p>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid" aria-live="polite"></div>
+
+      <article class="finding-card">
+        <div class="finding-card__index">结论</div>
+        <div>
+          <h3>主模型提高召回，但没有证明整体优于基线</h3>
+          <p id="mainFinding"></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="section section--tint" aria-labelledby="models-title">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">02 · MODEL PERFORMANCE</p>
+            <h2 id="models-title">锁定 TEST 模型表现</h2>
+          </div>
+          <p>工作点由独立校准集确定；括号内区间为患者级分层 bootstrap 95% CI。</p>
+        </div>
+
+        <div class="model-grid" id="modelGrid"></div>
+
+        <div class="comparison-strip" id="comparisonStrip"></div>
+
+        <details class="diagnostics">
+          <summary>
+            <span>查看 ROC、PR 与校准诊断图</span>
+            <span class="summary-hint">点击展开</span>
+          </summary>
+          <div class="diagnostic-grid" id="diagnosticGrid"></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="section shell" id="patient-section" aria-labelledby="patients-title">
+      <div class="section-heading section-heading--patient">
+        <div>
+          <p class="section-kicker">03 · PATIENT EXPLORER</p>
+          <h2 id="patients-title">患者级结果浏览器</h2>
+        </div>
+        <p>搜索患者、组合筛选、排序，并打开右侧详情快速预览病理图块和双模型结果。</p>
+      </div>
+
+      <div class="filter-panel" aria-label="患者结果筛选器">
+        <label class="field field--search">
+          <span>搜索</span>
+          <input id="searchInput" type="search" placeholder="患者 ID 或切片 ID（按 / 快速聚焦）" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>数据角色</span>
+          <select id="splitFilter">
+            <option value="predefined_test">锁定 TEST（默认）</option>
+            <option value="modeling_oof">建模集 OOF</option>
+            <option value="calibration_holdout">独立校准集</option>
+            <option value="all">全部数据角色</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>真实标签</span>
+          <select id="labelFilter">
+            <option value="all">全部标签</option>
+            <option value="1">MSI-H</option>
+            <option value="0">non-MSI-H</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>判定模型</span>
+          <select id="modelFilter">
+            <option value="baseline">均值池化基线</option>
+            <option value="mil">门控注意力 MIL</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>判定结果</span>
+          <select id="outcomeFilter">
+            <option value="all">全部判定</option>
+            <option value="TP">TP · 真阳性</option>
+            <option value="FP">FP · 假阳性</option>
+            <option value="TN">TN · 真阴性</option>
+            <option value="FN">FN · 假阴性</option>
+            <option value="unthresholded">OOF · 未阈值化</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>模型一致性</span>
+          <select id="agreementFilter">
+            <option value="all">全部一致性</option>
+            <option value="agree">预测一致</option>
+            <option value="disagree">预测分歧</option>
+            <option value="unthresholded">未阈值化</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>排序</span>
+          <select id="sortSelect">
+            <option value="id-asc">患者 ID</option>
+            <option value="tiles-desc">图块数从多到少</option>
+            <option value="baseline-desc">基线概率从高到低</option>
+            <option value="mil-desc">MIL 概率从高到低</option>
+            <option value="difference-desc">模型概率差从大到小</option>
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button class="button button--ghost" id="resetFilters" type="button">重置筛选</button>
+          <button class="button button--primary" id="exportCsv" type="button">导出筛选结果</button>
+        </div>
+      </div>
+
+      <div class="table-meta">
+        <div id="resultCount" aria-live="polite"></div>
+        <div class="legend" aria-label="判定缩写">
+          <span><i class="dot dot--tp"></i>TP 真阳性</span>
+          <span><i class="dot dot--fp"></i>FP 假阳性</span>
+          <span><i class="dot dot--tn"></i>TN 真阴性</span>
+          <span><i class="dot dot--fn"></i>FN 假阴性</span>
+        </div>
+      </div>
+
+      <div class="table-shell">
+        <table>
+          <caption class="sr-only">患者级双模型预测、标签和样本数量</caption>
+          <thead>
+            <tr>
+              <th>患者 / 预览</th>
+              <th>数据角色</th>
+              <th>真实标签</th>
+              <th>图块 / 切片</th>
+              <th>均值池化基线</th>
+              <th>门控注意力 MIL</th>
+              <th>模型比较</th>
+              <th><span class="sr-only">操作</span></th>
+            </tr>
+          </thead>
+          <tbody id="patientRows"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" hidden>
+          <strong>没有匹配的患者</strong>
+          <span>尝试清除部分筛选条件或缩短搜索关键词。</span>
+        </div>
+      </div>
+
+      <div class="pager">
+        <label class="field field--compact">
+          <span>每页</span>
+          <select id="pageSize">
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <div class="pager__controls">
+          <button class="button button--ghost" id="prevPage" type="button">上一页</button>
+          <span id="pageStatus" aria-live="polite"></span>
+          <button class="button button--ghost" id="nextPage" type="button">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--dark" aria-labelledby="boundaries-title">
+      <div class="shell boundary-grid">
+        <div>
+          <p class="section-kicker section-kicker--light">04 · INTERPRETATION</p>
+          <h2 id="boundaries-title">如何正确解读这份报告</h2>
+        </div>
+        <div class="boundary-cards">
+          <article>
+            <span>01</span>
+            <h3>内部测试，不是外部临床验证</h3>
+            <p>TEST 是数据发布者预定义的 TCGA 患者集，不能替代本院连续病例的锁定外部测试。</p>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>模型输出不是确诊</h3>
+            <p>结果不能替代 MMR-IHC、MSI-PCR 或 NGS，也不能直接决定免疫治疗。</p>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>注意力只用于质控和假设生成</h3>
+            <p>高注意力图块不是病灶边界、病理真值、因果机制或治疗反应证据。</p>
+          </article>
+        </div>
+        <div class="downloads">
+          <span>随附原始结果文件：</span>
+          <a href="documents/REPORT.md">实验报告</a>
+          <a href="documents/VALIDATION.md">验证记录</a>
+          <a href="documents/experiment_results.json">完整 JSON</a>
+          <a href="documents/mean_pool_predictions.csv">基线 CSV</a>
+          <a href="documents/mil_predictions.csv">MIL CSV</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell">
+      <span>TCGA-CRC-DX MSI-H 机器学习实验 · 离线便携报告</span>
+      <span id="footerMeta"></span>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="patientDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer__header">
+      <div>
+        <p class="section-kicker">PATIENT DETAIL</p>
+        <h2 id="drawerTitle">患者详情</h2>
+      </div>
+      <button class="icon-button" id="closeDrawer" type="button" aria-label="关闭患者详情">×</button>
+    </div>
+    <div class="drawer__body" id="drawerBody"></div>
+  </aside>
+
+  <noscript>
+    <div class="noscript">此报告需要浏览器启用 JavaScript 才能搜索、筛选和打开患者详情。</div>
+  </noscript>
+  <script src="data/report-data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
